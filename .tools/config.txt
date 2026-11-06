@@ -1,0 +1,6 @@
+;!@Install@!UTF-8!
+Title="Windows 11 Clock"
+GUIFlags="32"
+InstallPath="%LOCALAPPDATA%\\Windows11Clock"
+RunProgram="wscript.exe launcher.vbs"
+;!@InstallEnd@!

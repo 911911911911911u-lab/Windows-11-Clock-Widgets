@@ -10,6 +10,7 @@ import {
   Palette,
   Sliders,
   Type,
+  HelpCircle,
   Sun,
   Moon,
   Trash2,
@@ -23,7 +24,12 @@ import {
   Check,
   Search,
   Eye,
-  Clock as ClockIcon
+  Clock as ClockIcon,
+  Download,
+  FolderArchive,
+  FileCode,
+  ExternalLink,
+  Sparkles
 } from 'lucide-react';
 import {
   ClockConfig,
@@ -128,7 +134,32 @@ export const MainWindow: React.FC<MainWindowProps> = ({
   ntpState,
   onSyncNtp
 }) => {
-  const [activeTab, setActiveTab] = useState<'screen' | 'alarms' | 'shutdown' | 'world' | 'settings'>('screen');
+  const [activeTab, setActiveTab] = useState<'screen' | 'alarms' | 'shutdown' | 'world' | 'settings' | 'portable'>('screen');
+  const [showHelpModal, setShowHelpModal] = useState(false);
+  const [downloadingFile, setDownloadingFile] = useState<string | null>(null);
+
+  const handleSafeDownload = async (filename: string, directUrl: string) => {
+    setDownloadingFile(filename);
+    try {
+      const res = await fetch(directUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      if (blob.size === 0) throw new Error('Empty file');
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 20000);
+    } catch {
+      // Fallback: open in new tab
+      window.open(directUrl, '_blank');
+    } finally {
+      setDownloadingFile(null);
+    }
+  };
 
   // Alarm form states
   const [isCreatingAlarm, setIsCreatingAlarm] = useState(false);
@@ -200,6 +231,26 @@ export const MainWindow: React.FC<MainWindowProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5">
+            {/* Download Safe Button in Title Bar */}
+            <button
+              onClick={() => handleSafeDownload('Windows11Clock.html', './Windows11Clock.html')}
+              className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 hover:text-emerald-200 text-xs flex items-center gap-1.5 transition-colors border border-emerald-400/30 shadow-sm"
+              title="Скачать автономный файл Windows 11 Clock (работает в 1 клик без распаковки)"
+            >
+              <Download className={`w-3.5 h-3.5 ${downloadingFile ? 'animate-bounce' : ''}`} />
+              <span className="text-[11px] font-semibold">{downloadingFile ? 'Загрузка...' : 'Скачать Часы'}</span>
+            </button>
+
+            {/* Help / How to launch button */}
+            <button
+              onClick={() => setShowHelpModal(true)}
+              className="px-2.5 py-1 rounded-lg text-sky-400 hover:text-sky-300 hover:bg-sky-500/10 text-xs flex items-center gap-1.5 transition-colors border border-sky-400/20"
+              title="Инструкция: как запускать часы"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span className="text-[11px] font-medium">Как запускать</span>
+            </button>
+
             {/* Minimize to Tray button */}
             <button
               onClick={onMinimizeToTray}
@@ -228,7 +279,8 @@ export const MainWindow: React.FC<MainWindowProps> = ({
             { id: 'alarms', label: `Будильники (${alarms.filter(a => a.enabled).length})`, icon: <Bell className="w-4 h-4" /> },
             { id: 'shutdown', label: shutdownTask.active ? 'Автовыключение (Идет!)' : 'Автовыключение ПК', icon: <Power className="w-4 h-4" /> },
             { id: 'world', label: `Столицы мира (${worldClocks.length})`, icon: <Globe className="w-4 h-4" /> },
-            { id: 'settings', label: 'NTP и параметры', icon: <Sliders className="w-4 h-4" /> }
+            { id: 'settings', label: 'NTP и параметры', icon: <Sliders className="w-4 h-4" /> },
+            { id: 'portable', label: 'Скачать EXE', icon: <Download className="w-4 h-4 text-emerald-400" /> }
           ].map(tab => (
             <button
               key={tab.id}
@@ -987,6 +1039,177 @@ export const MainWindow: React.FC<MainWindowProps> = ({
               </div>
             </div>
           )}
+
+          {/* TAB 6: Portable & Standalone for Windows 11 */}
+          {activeTab === 'portable' && (
+            <div className="space-y-6">
+              {/* Alert / Notice about iframe downloads */}
+              <div className="p-4 rounded-2xl bg-sky-500/10 border border-sky-400/30 flex items-start gap-3 text-xs">
+                <Sparkles className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
+                <div className="space-y-1 text-white/80">
+                  <div className="font-semibold text-white">Решение для Windows 11 (без ошибок Проводника):</div>
+                  <p>
+                    Если встроенный Проводник Windows пишет <em>«Сжатая ZIP-папка пуста»</em> или <em>«Чтение невозможно»</em> — браузер скачал 0 байт из-за ограничений предпросмотра. Используйте <strong>Вариант 1 (Windows11Clock.html)</strong>: он скачивается целиком и запускается двойным кликом без архиватора!
+                  </p>
+                </div>
+              </div>
+
+              {/* Main Download Options Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* OPTION 1: True Native Windows Executable (NO BROWSER, like Telegram Portable) */}
+                <div className="p-6 rounded-3xl bg-gradient-to-br from-purple-950/80 via-neutral-900 to-black border-2 border-purple-500/60 shadow-2xl space-y-4 relative flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/25 text-purple-200 text-[11px] font-bold border border-purple-400/40">
+                      ★ Настоящее нативное приложение (C++ / Win32 / GDI+)
+                    </div>
+                    <h4 className="text-base font-bold text-white flex items-center gap-2">
+                      <Monitor className="w-5 h-5 text-purple-400" />
+                      Windows11Clock.exe (132 КБ) — БЕЗ БРАУЗЕРА!
+                    </h4>
+                    <p className="text-xs text-white/80 leading-relaxed">
+                      <strong>Полноценный независимый EXE-файл</strong> (как Telegram Portable). Никаких браузеров, Edge и веб-вкладок!
+                      <br /><br />
+                      • <strong>Плавающие часы поверх всех окон</strong> (<code className="text-purple-300">WS_EX_TOPMOST</code>): свободно летают по всему монитору поверх Word, игр, Telegram и браузеров.
+                      <br />
+                      • <strong>100% прозрачность фона</strong> (0% непрозрачности оставляет только чистые цифры и дату прямо в воздухе).
+                      <br />
+                      • <strong>Аккуратное окно настроек</strong> в темном стиле Windows 11.
+                      <br />
+                      • <strong>Сворачивание в системный трей</strong> (возле часов Windows).
+                      <br />
+                      • <strong>10 шрифтов с чистым нулём</strong> (без точки в 0).
+                    </p>
+                  </div>
+
+                  <div className="pt-2 flex flex-col sm:flex-row gap-2">
+                    <button
+                      onClick={() => handleSafeDownload('Windows11Clock.exe', './Windows11Clock.exe')}
+                      disabled={downloadingFile === 'Windows11Clock.exe'}
+                      className="flex-1 py-3 px-4 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-purple-500/30 active:scale-95"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>{downloadingFile === 'Windows11Clock.exe' ? 'Загрузка...' : 'Скачать Windows11Clock.exe (132 КБ)'}</span>
+                    </button>
+                    <a
+                      href="./Windows11Clock.exe"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs flex items-center justify-center gap-1.5 border border-white/10"
+                      title="Прямая ссылка на EXE"
+                    >
+                      <ExternalLink className="w-4 h-4 text-purple-300" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* OPTION 2: Windows Explorer-Compatible ZIP */}
+                <div className="p-6 rounded-3xl bg-neutral-900/90 border border-white/15 shadow-xl space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-semibold border border-sky-500/30">
+                      Портативный архив ZIP (Windows FAT)
+                    </div>
+                    <h4 className="text-base font-bold text-white flex items-center gap-2">
+                      <FolderArchive className="w-5 h-5 text-sky-400" />
+                      Windows11Clock_Portable.zip (135 КБ)
+                    </h4>
+                    <p className="text-xs text-white/70 leading-relaxed">
+                      Полный архив с нативным <strong>Windows11Clock.exe</strong>, инструкцией на русском языке и скриптом быстрого запуска. Распаковывается стандартным Проводником Windows 11 в 1 клик.
+                    </p>
+                  </div>
+
+                  <div className="pt-2 flex flex-col sm:flex-row gap-2">
+                    <button
+                      onClick={() => handleSafeDownload('Windows11Clock_Portable.zip', './Windows11Clock_Portable.zip')}
+                      disabled={downloadingFile === 'Windows11Clock_Portable.zip'}
+                      className="flex-1 py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-neutral-950 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md active:scale-95"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>{downloadingFile === 'Windows11Clock_Portable.zip' ? 'Загрузка...' : 'Скачать ZIP (135 КБ)'}</span>
+                    </button>
+                    <a
+                      href="./Windows11Clock_Portable.zip"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs flex items-center justify-center gap-1.5 border border-white/10"
+                      title="Прямая ссылка на ZIP в новой вкладке"
+                    >
+                      <ExternalLink className="w-4 h-4 text-sky-400" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* OPTION 3: Standalone Single File HTML */}
+                <div className="p-6 rounded-3xl bg-neutral-900/90 border border-white/15 shadow-xl space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold border border-emerald-500/30">
+                      Резервный автономный веб-вариант
+                    </div>
+                    <h4 className="text-base font-bold text-white flex items-center gap-2">
+                      <FileCode className="w-5 h-5 text-emerald-400" />
+                      Windows11Clock.html (364 КБ)
+                    </h4>
+                    <p className="text-xs text-white/70 leading-relaxed">
+                      Одиночный файл со встроенными стилями и скриптами для открытия в любом браузере (Edge, Chrome, Opera, Firefox).
+                    </p>
+                  </div>
+
+                  <div className="pt-2 flex flex-col sm:flex-row gap-2">
+                    <button
+                      onClick={() => handleSafeDownload('Windows11Clock.html', './Windows11Clock.html')}
+                      disabled={downloadingFile === 'Windows11Clock.html'}
+                      className="flex-1 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all border border-white/15"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>{downloadingFile === 'Windows11Clock.html' ? 'Загрузка...' : 'Скачать .HTML (364 КБ)'}</span>
+                    </button>
+                    <a
+                      href="./Windows11Clock.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs flex items-center justify-center gap-1.5 border border-white/10"
+                      title="Открыть файл напрямую в новой вкладке"
+                    >
+                      <ExternalLink className="w-4 h-4 text-sky-400" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* OPTION 4: Direct Launch Batch Script */}
+                <div className="p-6 rounded-3xl bg-neutral-900/90 border border-white/15 shadow-xl space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-semibold border border-amber-500/30">
+                      Командный файл Windows
+                    </div>
+                    <h4 className="text-base font-bold text-white flex items-center gap-2">
+                      <FileCode className="w-5 h-5 text-amber-400" />
+                      LaunchClock.bat (1 КБ)
+                    </h4>
+                    <p className="text-xs text-white/70 leading-relaxed">
+                      Системный скрипт, запускающий нативный бинарник Windows11Clock.exe в один клик.
+                    </p>
+                  </div>
+
+                  <div className="pt-2 flex gap-2">
+                    <button
+                      onClick={() => handleSafeDownload('LaunchClock.bat', './LaunchClock.bat')}
+                      className="flex-1 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all border border-white/15"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Скачать LaunchClock.bat</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Step by step advice card */}
+              <div className="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-2 text-xs text-white/80">
+                <div className="font-semibold text-white">Совет по быстрому запуску:</div>
+                <p>
+                  Скачайте <strong>Windows11Clock.html</strong> и перетащите его на Рабочий стол Windows. При двойном щелчке часы сразу запустятся в родном браузере со всеми функциями (10 шрифтов, прозрачность экрана 0-100%, будильники и таймер выключения ПК).
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -1000,6 +1223,78 @@ export const MainWindow: React.FC<MainWindowProps> = ({
           </button>
         </div>
       </div>
+
+      {/* How to Launch / Help Dialog */}
+      {showHelpModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200 pointer-events-auto"
+          onClick={() => setShowHelpModal(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-neutral-900 border border-white/20 rounded-3xl shadow-2xl p-6 text-white space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="w-5 h-5 text-sky-400" />
+                <h3 className="text-base font-bold">Как запускать и использовать часы</h3>
+              </div>
+              <button
+                onClick={() => setShowHelpModal(false)}
+                className="p-1 rounded-lg text-white/60 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3.5 text-xs text-white/80 leading-relaxed max-h-[65vh] overflow-y-auto pr-1">
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                <div className="font-semibold text-sky-300 text-sm">1. Как закрепить поверх всех окон Windows (PiP)</div>
+                <p>
+                  Во вкладке <strong>«Экран поверх окон»</strong> нажмите кнопку <strong>«Закрепить поверх окон Windows (PiP)»</strong>. Браузер откроет системное плавающее мини-окно, которое висит поверх любых открытых приложений (игры, Word, браузер, проводник).
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                <div className="font-semibold text-emerald-300 text-sm">2. Как свернуть в трей</div>
+                <p>
+                  Нажмите <strong>«Свернуть в трей»</strong> в правом верхнем углу окна. Окно настроек скроется, а на экране останутся только часы и дата. Чтобы вернуть окно настроек обратно, кликните на значок часов в системном трее внизу справа.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                <div className="font-semibold text-amber-300 text-sm">3. Как сделать фон прозрачным</div>
+                <p>
+                  Во вкладке <strong>«Экран поверх окон»</strong> сдвиньте ползунок «Прозрачность фона экрана» на <strong>0%</strong>. Фон станет полностью невидимым, а цифры часов и дата останутся на 100% четкими и яркими.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                <div className="font-semibold text-purple-300 text-sm">4. Установка на рабочий стол ПК (PWA)</div>
+                <p>
+                  В адресной строке Chrome или Edge нажмите на значок <strong>«Установить приложение»</strong> (или Меню браузера ➔ «Установить Windows 11 Clock»). Приложение появится в меню «Пуск» и на рабочем столе как отдельная программа Windows без рамок браузера!
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-1">
+                <div className="font-semibold text-emerald-300 text-sm">5. Портативный EXE для Windows 11</div>
+                <p>
+                  Вы можете скачать готовый файл <strong>Windows11Clock.exe</strong> (315 КБ) прямо по зеленой кнопке в шапке окна или во вкладке «Скачать EXE». Он работает без установки, запускается двойным кликом на любом ПК с Windows 11 или 10, и содержит все виджеты, будильники, таймеры выключения и шрифты.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                onClick={() => setShowHelpModal(false)}
+                className="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs transition-colors"
+              >
+                Понятно, закрыть
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

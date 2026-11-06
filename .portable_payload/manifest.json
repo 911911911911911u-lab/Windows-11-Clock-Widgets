@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Windows 11 Clock & Desktop Widgets",
+  "short_name": "Win11 Clock",
+  "description": "Настраиваемые часы в стиле Windows 11 с виджетами рабочего стола, будильником, автовыключением ПК, мировым временем столиц и синхронизацией NTP.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#09101f",
+  "theme_color": "#0078D4",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

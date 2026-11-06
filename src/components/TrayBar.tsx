@@ -10,7 +10,8 @@ import {
   RefreshCw,
   Bell,
   Globe,
-  ChevronUp
+  ChevronUp,
+  Download
 } from 'lucide-react';
 import { NtpSyncState } from '../types/clock';
 import { formatTime, formatDateShortRu } from '../utils/clockUtils';
@@ -114,6 +115,16 @@ export const TrayBar: React.FC<TrayBarProps> = ({
               <Power className="w-4 h-4 text-rose-400" />
               <span>Автовыключение ПК</span>
             </button>
+
+            <a
+              href="./Windows11Clock.html"
+              download="Windows11Clock.html"
+              onClick={() => setTrayPopupOpen(false)}
+              className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold hover:bg-emerald-500/20 text-emerald-300 flex items-center gap-2 transition-colors border border-emerald-500/30"
+            >
+              <Download className="w-4 h-4 text-emerald-400" />
+              <span>Скачать Часы (Portable)</span>
+            </a>
           </div>
         </div>
       )}
