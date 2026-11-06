@@ -1,0 +1,6 @@
+{
+  "name": "Windows 11 Clock & Widgets",
+  "description": "Настраиваемые часы в стиле Windows 11 с виджетами рабочего стола, будильником, автовыключением ПК, мировым временем столиц и синхронизацией NTP.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
